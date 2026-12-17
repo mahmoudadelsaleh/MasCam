@@ -3,17 +3,20 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>UNV Live Monitor | مراقبة الكاميرات</title>
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <title>UNV LAPI Horizontal Stream | مراقبة الكاميرات</title>
     <style>
         :root {
-            --bg-dark: #0f172a;
-            --card-bg: #1e293b;
-            --footer-bg: #111827;
+            --bg-dark: #090d16;
+            --card-bg: #141c2f;
+            --footer-bg: #0f1626;
             --accent: #38bdf8;
             --accent-hover: #0284c7;
             --text-main: #f8fafc;
             --text-muted: #94a3b8;
-            --border: #334155;
+            --border: #26334d;
             --success: #22c55e;
             --danger: #ef4444;
         }
@@ -37,8 +40,8 @@
 
         /* الشريط العلوي */
         header {
-            background: rgba(30, 41, 59, 0.95);
-            backdrop-filter: blur(8px);
+            background: rgba(20, 28, 47, 0.96);
+            backdrop-filter: blur(10px);
             border-bottom: 1px solid var(--border);
             padding: 10px 14px;
             display: flex;
@@ -47,6 +50,7 @@
             position: sticky;
             top: 0;
             z-index: 100;
+            gap: 8px;
         }
 
         .brand {
@@ -54,8 +58,9 @@
             align-items: center;
             gap: 8px;
             font-weight: 700;
-            font-size: 1rem;
+            font-size: 0.98rem;
             color: var(--accent);
+            white-space: nowrap;
         }
 
         .status-dot {
@@ -64,7 +69,7 @@
             border-radius: 50%;
             background: var(--success);
             box-shadow: 0 0 8px var(--success);
-            transition: 0.3s;
+            transition: 0.25s;
         }
 
         .status-dot.paused {
@@ -74,32 +79,33 @@
 
         .header-actions {
             display: flex;
-            gap: 8px;
+            gap: 6px;
+            flex-wrap: wrap;
         }
 
         button {
             background: var(--card-bg);
             color: var(--text-main);
             border: 1px solid var(--border);
-            padding: 6px 12px;
+            padding: 6px 11px;
             border-radius: 8px;
             cursor: pointer;
-            font-size: 0.85rem;
+            font-size: 0.82rem;
             font-weight: 600;
-            transition: all 0.2s;
+            transition: all 0.18s;
             display: inline-flex;
             align-items: center;
-            gap: 5px;
+            gap: 4px;
         }
 
         button:hover, button:active {
             border-color: var(--accent);
-            background: #273548;
+            background: #1d2942;
         }
 
         button.primary {
             background: var(--accent);
-            color: #0f172a;
+            color: #090d16;
             border-color: var(--accent);
         }
 
@@ -114,7 +120,7 @@
             border-bottom: 1px solid var(--border);
             padding: 14px;
             display: none;
-            animation: slideDown 0.25s ease;
+            animation: slideDown 0.2s ease;
         }
 
         #settingsPanel.open {
@@ -122,15 +128,15 @@
         }
 
         @keyframes slideDown {
-            from { opacity: 0; transform: translateY(-10px); }
+            from { opacity: 0; transform: translateY(-8px); }
             to { opacity: 1; transform: translateY(0); }
         }
 
         .settings-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-            gap: 12px;
-            max-width: 1200px;
+            grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+            gap: 10px;
+            max-width: 1400px;
             margin: 0 auto;
         }
 
@@ -141,7 +147,7 @@
         }
 
         .field label {
-            font-size: 0.78rem;
+            font-size: 0.76rem;
             color: var(--text-muted);
         }
 
@@ -149,9 +155,9 @@
             background: var(--bg-dark);
             border: 1px solid var(--border);
             color: var(--text-main);
-            padding: 8px 10px;
-            border-radius: 6px;
-            font-size: 0.88rem;
+            padding: 7px 10px;
+            border-radius: 7px;
+            font-size: 0.86rem;
             direction: ltr;
             text-align: left;
             outline: none;
@@ -161,18 +167,20 @@
             border-color: var(--accent);
         }
 
-        /* شريط اختيار القنوات السريع */
-        .channels-bar {
-            max-width: 1200px;
+        .section-block {
+            max-width: 1400px;
             margin: 12px auto 0;
             padding-top: 10px;
             border-top: 1px solid var(--border);
         }
 
-        .channels-bar-title {
+        .section-title {
             font-size: 0.78rem;
             color: var(--text-muted);
-            margin-bottom: 6px;
+            margin-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
         }
 
         .ch-chips {
@@ -183,8 +191,8 @@
 
         .ch-chip {
             padding: 4px 10px;
-            border-radius: 20px;
-            font-size: 0.78rem;
+            border-radius: 999px;
+            font-size: 0.76rem;
             background: var(--bg-dark);
             border: 1px solid var(--border);
             color: var(--text-muted);
@@ -194,65 +202,137 @@
 
         .ch-chip.active {
             background: var(--accent);
-            color: #0f172a;
+            color: #090d16;
             border-color: var(--accent);
-            font-weight: bold;
+            font-weight: 700;
+        }
+
+        /* تخصيص أسماء القنوات */
+        .names-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(165px, 1fr));
+            gap: 8px;
+        }
+
+        .name-item {
+            background: var(--bg-dark);
+            border: 1px solid var(--border);
+            border-radius: 7px;
+            padding: 6px 8px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .name-item span {
+            font-family: monospace;
+            font-size: 0.74rem;
+            color: var(--accent);
+            font-weight: 700;
+            white-space: nowrap;
+            direction: ltr;
+        }
+
+        .name-item input {
+            width: 100%;
+            background: transparent;
+            border: none;
+            color: var(--text-main);
+            font-size: 0.8rem;
+            outline: none;
         }
 
         .note-box {
-            max-width: 1200px;
+            max-width: 1400px;
             margin: 10px auto 0;
             font-size: 0.75rem;
             color: #fbbf24;
-            background: rgba(251, 191, 36, 0.1);
-            border: 1px solid rgba(251, 191, 36, 0.3);
+            background: rgba(251, 191, 36, 0.08);
+            border: 1px solid rgba(251, 191, 36, 0.28);
             padding: 8px 10px;
-            border-radius: 6px;
+            border-radius: 7px;
             line-height: 1.5;
         }
 
-        /* شبكة الكاميرات */
+        /* منطقة التمرير العرضي */
         main {
             flex: 1;
-            padding: 8px;
-            width: 100%;
-            max-width: 1600px;
-            margin: 0 auto;
-        }
-
-        .cam-grid {
-            display: grid;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            padding: 12px 10px 18px;
             gap: 10px;
             width: 100%;
         }
 
-        /* أنماط العرض */
-        .grid-1 { grid-template-columns: 1fr; }
-        .grid-2 { grid-template-columns: repeat(2, 1fr); }
-        .grid-4 { grid-template-columns: repeat(2, 1fr); }
-        .grid-6 { grid-template-columns: repeat(2, 1fr); }
-        .grid-9 { grid-template-columns: repeat(3, 1fr); }
-        .grid-16 { grid-template-columns: repeat(4, 1fr); }
-
-        @media (min-width: 768px) {
-            .grid-6 { grid-template-columns: repeat(3, 1fr); }
-        }
-        @media (max-width: 480px) {
-            .grid-9 { grid-template-columns: repeat(2, 1fr); }
-            .grid-16 { grid-template-columns: repeat(2, 1fr); }
+        .scroll-toolbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            padding: 0 4px;
+            flex-wrap: wrap;
         }
 
-        /* بطاقة الكاميرا */
+        .scroll-hint {
+            font-size: 0.78rem;
+            color: var(--text-muted);
+        }
+
+        .scroll-controls {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .card-size-select {
+            background: var(--card-bg);
+            color: var(--text-main);
+            border: 1px solid var(--border);
+            border-radius: 7px;
+            padding: 5px 8px;
+            font-size: 0.78rem;
+            outline: none;
+        }
+
+        .horizontal-track {
+            display: flex;
+            flex-direction: row;
+            gap: 12px;
+            overflow-x: auto;
+            overflow-y: hidden;
+            scroll-snap-type: x proximity;
+            padding: 4px 4px 12px;
+            -webkit-overflow-scrolling: touch;
+            align-items: flex-start;
+        }
+
+        .horizontal-track::-webkit-scrollbar {
+            height: 7px;
+        }
+
+        .horizontal-track::-webkit-scrollbar-track {
+            background: var(--bg-dark);
+            border-radius: 999px;
+        }
+
+        .horizontal-track::-webkit-scrollbar-thumb {
+            background: #2b3a58;
+            border-radius: 999px;
+        }
+
+        /* بطاقة الكاميرا في المسار العرضي */
         .cam-card {
+            flex: 0 0 var(--card-w, 340px);
+            scroll-snap-align: start;
             background: var(--card-bg);
             border: 1px solid var(--border);
             border-radius: 10px;
             overflow: hidden;
             display: flex;
             flex-direction: column;
-            cursor: pointer;
-            transition: border-color 0.2s, transform 0.15s;
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+            transition: border-color 0.2s;
         }
 
         .cam-card:hover {
@@ -268,6 +348,7 @@
             align-items: center;
             justify-content: center;
             overflow: hidden;
+            cursor: pointer;
         }
 
         .cam-viewport img {
@@ -289,52 +370,47 @@
         }
 
         .time-badge {
-            background: rgba(15, 23, 42, 0.78);
+            background: rgba(9, 13, 22, 0.8);
             backdrop-filter: blur(4px);
-            border: 1px solid rgba(255, 255, 255, 0.12);
+            border: 1px solid rgba(255, 255, 255, 0.14);
             color: #e2e8f0;
             padding: 2px 7px;
             border-radius: 5px;
             font-family: monospace;
             font-size: 0.72rem;
             direction: ltr;
-            letter-spacing: 0.4px;
         }
 
         .cam-status {
-            font-size: 0.72rem;
+            font-size: 0.74rem;
             color: var(--text-muted);
             position: absolute;
             text-align: center;
             padding: 10px;
-            line-height: 1.4;
             pointer-events: none;
         }
 
-        /* شريط الليبيل أسفل الكاميرا */
+        /* الليبيل السفلي أسفل الكاميرا */
         .cam-label-footer {
             background: var(--footer-bg);
             border-top: 1px solid var(--border);
-            padding: 7px 10px;
+            padding: 8px 10px;
             display: flex;
             align-items: center;
             justify-content: space-between;
             gap: 8px;
         }
 
-        .cam-ch-name {
+        .cam-meta-left {
             display: flex;
             align-items: center;
-            gap: 6px;
-            font-size: 0.8rem;
-            font-weight: 700;
-            color: var(--text-main);
-            direction: ltr;
+            gap: 7px;
+            min-width: 0;
         }
 
         .ch-led {
-            width: 7px;
-            height: 7px;
+            width: 8px;
+            height: 8px;
             border-radius: 50%;
             background: var(--success);
             flex-shrink: 0;
@@ -344,52 +420,110 @@
             background: var(--danger);
         }
 
+        .cam-title-text {
+            font-size: 0.82rem;
+            font-weight: 700;
+            color: var(--text-main);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .cam-meta-right {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            flex-shrink: 0;
+        }
+
         .cam-stream-pill {
             background: rgba(56, 189, 248, 0.14);
             color: var(--accent);
             border: 1px solid rgba(56, 189, 248, 0.3);
-            padding: 2px 8px;
+            padding: 2px 7px;
             border-radius: 999px;
-            font-size: 0.7rem;
-            font-weight: 600;
+            font-size: 0.69rem;
+            font-weight: 700;
             font-family: monospace;
             direction: ltr;
-            white-space: nowrap;
         }
 
-        /* نافذة ملء الشاشة (Lightbox) */
+        .cam-tune-btn {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            color: var(--text-main);
+            padding: 2px 7px;
+            border-radius: 6px;
+            font-size: 0.7rem;
+            font-family: monospace;
+            direction: ltr;
+        }
+
+        /* نافذة التحكم في القناة / التكبير */
         #modal {
             position: fixed;
             inset: 0;
-            background: rgba(0, 0, 0, 0.95);
+            background: rgba(0, 0, 0, 0.94);
             z-index: 1000;
             display: none;
             flex-direction: column;
             justify-content: center;
             align-items: center;
-            padding: 10px;
+            padding: 12px;
+            gap: 10px;
         }
 
         #modal.open {
             display: flex;
         }
 
-        #modal img {
+        #modalImg {
             max-width: 100%;
-            max-height: 82vh;
-            border-radius: 6px;
+            max-height: 62vh;
+            border-radius: 8px;
             border: 1px solid var(--border);
+            background: #000;
         }
 
-        .modal-bar {
+        .modal-panel {
             width: 100%;
-            max-width: 900px;
+            max-width: 780px;
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .modal-top {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            margin-top: 10px;
-            color: #fff;
-            font-size: 0.9rem;
+            gap: 8px;
+        }
+
+        .modal-controls-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 10px;
+        }
+
+        .range-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: var(--bg-dark);
+            border: 1px solid var(--border);
+            border-radius: 7px;
+            padding: 6px 8px;
+        }
+
+        .range-row input[type="range"] {
+            flex: 1;
+            accent-color: var(--accent);
+            cursor: pointer;
         }
     </style>
 </head>
@@ -398,11 +532,11 @@
     <header>
         <div class="brand">
             <span class="status-dot" id="statusDot"></span>
-            <span>UNV LAPI Viewer</span>
+            <span>UNV LAPI Stream</span>
         </div>
         <div class="header-actions">
             <button id="togglePlayBtn" onclick="togglePlay()">⏸ إيقاف</button>
-            <button onclick="openAuthTab()" title="تسجيل الدخول في تبويب جديد">🔑 دخول</button>
+            <button onclick="openAuthTab()" title="تسجيل الدخول على الجهاز">🔑 دخول</button>
             <button class="primary" onclick="toggleSettings()">⚙ الإعدادات</button>
         </div>
     </header>
@@ -421,74 +555,114 @@
                 </select>
             </div>
             <div class="field">
-                <label>المسار (Stream 0 - 2)</label>
+                <label>المسار الافتراضي (0 - 2)</label>
                 <select id="streamInput" onchange="saveSettings()">
-                    <option value="0">Stream 0 (الرئيسي - عالية)</option>
-                    <option value="1">Stream 1 (الفرعي - متوسطة)</option>
-                    <option value="2" selected>Stream 2 (الخفيف - سريعة)</option>
+                    <option value="0">Stream 0 (الرئيسي)</option>
+                    <option value="1">Stream 1 (الفرعي)</option>
+                    <option value="2" selected>Stream 2 (الخفيف)</option>
                 </select>
             </div>
             <div class="field">
-                <label>سرعة التحديث (ثانية)</label>
-                <select id="intervalInput" onchange="saveSettings()">
-                    <option value="400">0.4 ثانية (سريع جداً)</option>
-                    <option value="800" selected>0.8 ثانية (سلس)</option>
-                    <option value="1500">1.5 ثانية (متوسط)</option>
-                    <option value="3000">3 ثواني (توفير)</option>
-                    <option value="5000">5 ثواني (بطيء)</option>
-                </select>
+                <label>زمن الالتقاط العام (0.05s - 3.00s)</label>
+                <select id="intervalSelect" onchange="saveSettings()"></select>
             </div>
             <div class="field">
-                <label>تخطيط العرض (Grid)</label>
-                <select id="layoutInput" onchange="saveSettings()">
-                    <option value="1">كاميرا واحدة (1)</option>
-                    <option value="2">كاميرتين (2)</option>
-                    <option value="4" selected>4 كاميرات (2×2)</option>
-                    <option value="6">6 كاميرات (3×2)</option>
-                    <option value="9">9 كاميرات (3×3)</option>
-                    <option value="16">16 كاميرا (4×4)</option>
-                </select>
+                <label>اسم المستخدم (Username)</label>
+                <input type="text" id="userInput" placeholder="admin" onchange="saveSettings()">
+            </div>
+            <div class="field">
+                <label>كلمة المرور (Password)</label>
+                <input type="password" id="passInput" placeholder="••••••••" onchange="saveSettings()">
             </div>
         </div>
 
-        <div class="channels-bar">
-            <div class="channels-bar-title">اختر القنوات النشطة (1 إلى 16):</div>
+        <div class="section-block">
+            <div class="section-title">
+                <span>القنوات المعروضة في الشريط الأفقي (1 إلى 16):</span>
+            </div>
             <div class="ch-chips" id="chChips"></div>
         </div>
 
+        <div class="section-block">
+            <div class="section-title">
+                <span>تخصيص أسماء القنوات (تظهر في الليبيل السفلي):</span>
+            </div>
+            <div class="names-grid" id="namesGrid"></div>
+        </div>
+
         <div class="note-box">
-            <strong>💡 ملاحظة مهمة عند أول تشغيل:</strong> إذا لم تظهر الصور بسبب طلب اسم المستخدم وكلمة المرور من الجهاز، اضغط على زر <b>"🔑 دخول"</b> بالأعلى ليفتح رابط القناة في تبويب جديد، أدخل بياناتك (admin وكلمة السر)، ثم ارجع لهذا التطبيق وستعمل جميع الصور فوراً!
+            <strong>💡 بدون كاش + تسجيل الدخول:</strong> يتم منع الكاش في كل لقطة تلقائياً لضمان وصول أحدث صورة مباشرة. إذا طلب الجهاز المصادقة لأول مرة، اضغط <b>"🔑 دخول"</b> وسجّل الدخول (اسم المستخدم وكلمة المرور المحفوظة هنا)، ثم عد للتطبيق.
         </div>
     </section>
 
     <main>
-        <div class="cam-grid grid-4" id="camGrid"></div>
+        <div class="scroll-toolbar">
+            <span class="scroll-hint">اسحب أفقياً لتصفح القنوات • اضغط على الكاميرا للتكبير أو زر الزمن للتحكم الفردي</span>
+            <div class="scroll-controls">
+                <select class="card-size-select" id="cardSizeSelect" onchange="updateCardWidth()">
+                    <option value="280px">بطاقة صغيرة</option>
+                    <option value="360px" selected>بطاقة متوسطة</option>
+                    <option value="480px">بطاقة كبيرة</option>
+                    <option value="640px">بطاقة عريضة</option>
+                </select>
+                <button onclick="scrollTrack(-1)">◀ يسار</button>
+                <button onclick="scrollTrack(1)">يمين ▶</button>
+            </div>
+        </div>
+
+        <div class="horizontal-track" id="camTrack"></div>
     </main>
 
-    <!-- نافذة التكبير -->
+    <!-- نافذة التكبير والتحكم في القناة -->
     <div id="modal" onclick="if(event.target === this) closeModal()">
-        <img id="modalImg" src="" alt="Fullscreen Camera">
-        <div class="modal-bar">
-            <span id="modalTitle" style="font-family: monospace; direction: ltr;">CH 1</span>
-            <div style="display:flex; gap:8px;">
-                <select id="modalStream" onchange="updateModalStream()" style="background:#1e293b; color:#fff; border:1px solid #334155; padding:4px 8px; border-radius:6px;">
-                    <option value="0">Stream 0</option>
-                    <option value="1">Stream 1</option>
-                    <option value="2">Stream 2</option>
-                </select>
+        <img id="modalImg" src="" alt="Camera Preview">
+        <div class="modal-panel">
+            <div class="modal-top">
+                <strong id="modalTitle" style="font-size:0.92rem; color:var(--accent);">CH 01</strong>
                 <button onclick="closeModal()">✕ إغلاق</button>
+            </div>
+            <div class="modal-controls-grid">
+                <div class="field">
+                    <label>اسم القناة</label>
+                    <input type="text" id="modalNameInput" oninput="updateActiveChannelFromModal()">
+                </div>
+                <div class="field">
+                    <label>المسار (Stream 0 - 2)</label>
+                    <select id="modalStreamSelect" onchange="updateActiveChannelFromModal()">
+                        <option value="0">Stream 0 (Main)</option>
+                        <option value="1">Stream 1 (Sub)</option>
+                        <option value="2">Stream 2 (Lite)</option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label>زمن الالتقاط للقناة (ثانية)</label>
+                    <div class="range-row">
+                        <input type="range" id="modalIntervalRange" min="0.05" max="3.00" step="0.05" value="0.20" oninput="syncModalInterval(this.value)">
+                        <select id="modalIntervalSelect" onchange="syncModalInterval(this.value)" style="width:82px; padding:4px 6px;"></select>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
 
     <script>
+        const DEFAULT_NAMES = {};
+        for (let i = 1; i <= 16; i++) {
+            DEFAULT_NAMES[i] = `كاميرا ${i}`;
+        }
+
         let config = {
             host: '192.168.1.33',
             protocol: 'http',
             stream: '2',
-            interval: 800,
-            layout: 4,
-            activeChannels: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
+            intervalSec: 0.20,
+            username: '',
+            password: '',
+            cardWidth: '360px',
+            activeChannels: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16],
+            channelNames: { ...DEFAULT_NAMES },
+            channelStreams: {},
+            channelIntervals: {}
         };
 
         let isPlaying = true;
@@ -496,34 +670,110 @@
         let activeModalCh = null;
         let modalTimer = null;
 
-        function getStreamLabel(s) {
-            if (String(s) === '0') return 'Stream 0 · Main';
-            if (String(s) === '1') return 'Stream 1 · Sub';
-            return 'Stream 2 · Lite';
+        function getStepOptions() {
+            const steps = [];
+            for (let v = 0.05; v <= 3.0001; v += 0.05) {
+                steps.push(Number(v.toFixed(2)));
+            }
+            return steps;
+        }
+
+        function populateIntervalSelects() {
+            const steps = getStepOptions();
+            const globalSel = document.getElementById('intervalSelect');
+            const modalSel = document.getElementById('modalIntervalSelect');
+            globalSel.innerHTML = '';
+            modalSel.innerHTML = '';
+
+            steps.forEach(sec => {
+                const label = `${sec.toFixed(2)}s`;
+                const o1 = document.createElement('option');
+                o1.value = sec.toFixed(2);
+                o1.textContent = label;
+                globalSel.appendChild(o1);
+
+                const o2 = document.createElement('option');
+                o2.value = sec.toFixed(2);
+                o2.textContent = label;
+                modalSel.appendChild(o2);
+            });
+        }
+
+        function getChStream(ch) {
+            return config.channelStreams[ch] !== undefined ? String(config.channelStreams[ch]) : String(config.stream);
+        }
+
+        function getChIntervalSec(ch) {
+            const val = config.channelIntervals[ch] !== undefined ? Number(config.channelIntervals[ch]) : Number(config.intervalSec);
+            return Math.min(3.00, Math.max(0.05, Number(val.toFixed(2))));
+        }
+
+        function getChName(ch) {
+            const raw = (config.channelNames && config.channelNames[ch]) ? String(config.channelNames[ch]).trim() : '';
+            return raw || `كاميرا ${ch}`;
+        }
+
+        function getStreamShort(s) {
+            if (String(s) === '0') return 'S0·Main';
+            if (String(s) === '1') return 'S1·Sub';
+            return 'S2·Lite';
+        }
+
+        function persistConfig() {
+            localStorage.setItem('unv_lapi_stream_cfg_v2', JSON.stringify(config));
         }
 
         function loadSettings() {
-            const saved = localStorage.getItem('unv_lapi_config');
+            populateIntervalSelects();
+            const saved = localStorage.getItem('unv_lapi_stream_cfg_v2');
             if (saved) {
-                try { config = { ...config, ...JSON.parse(saved) }; } catch (e) {}
+                try {
+                    const parsed = JSON.parse(saved);
+                    config = {
+                        ...config,
+                        ...parsed,
+                        channelNames: { ...DEFAULT_NAMES, ...(parsed.channelNames || {}) },
+                        channelStreams: parsed.channelStreams || {},
+                        channelIntervals: parsed.channelIntervals || {}
+                    };
+                } catch (e) {}
             }
+
             document.getElementById('hostInput').value = config.host;
             document.getElementById('protocolInput').value = config.protocol;
             document.getElementById('streamInput').value = config.stream;
-            document.getElementById('intervalInput').value = config.interval;
-            document.getElementById('layoutInput').value = config.layout;
+            document.getElementById('intervalSelect').value = Number(config.intervalSec).toFixed(2);
+            document.getElementById('userInput').value = config.username || '';
+            document.getElementById('passInput').value = config.password || '';
+            document.getElementById('cardSizeSelect').value = config.cardWidth || '360px';
+
+            updateCardWidth();
             renderChips();
-            buildGrid();
+            renderNamesGrid();
+            buildTrack();
         }
 
         function saveSettings() {
             config.host = document.getElementById('hostInput').value.trim().replace(/^https?:\/\//, '').replace(/\/+$/, '');
             config.protocol = document.getElementById('protocolInput').value;
             config.stream = document.getElementById('streamInput').value;
-            config.interval = parseInt(document.getElementById('intervalInput').value, 10);
-            config.layout = parseInt(document.getElementById('layoutInput').value, 10);
-            localStorage.setItem('unv_lapi_config', JSON.stringify(config));
-            buildGrid();
+            config.intervalSec = parseFloat(document.getElementById('intervalSelect').value);
+            config.username = document.getElementById('userInput').value;
+            config.password = document.getElementById('passInput').value;
+            persistConfig();
+            buildTrack();
+        }
+
+        function updateCardWidth() {
+            config.cardWidth = document.getElementById('cardSizeSelect').value;
+            document.documentElement.style.setProperty('--card-w', config.cardWidth);
+            persistConfig();
+        }
+
+        function scrollTrack(dir) {
+            const track = document.getElementById('camTrack');
+            const step = Math.max(260, track.clientWidth * 0.72);
+            track.scrollBy({ left: dir * step, behavior: 'smooth' });
         }
 
         function renderChips() {
@@ -532,7 +782,7 @@
             for (let i = 1; i <= 16; i++) {
                 const chip = document.createElement('div');
                 chip.className = 'ch-chip' + (config.activeChannels.includes(i) ? ' active' : '');
-                chip.textContent = `CH ${i}`;
+                chip.textContent = `CH ${String(i).padStart(2, '0')}`;
                 chip.onclick = () => {
                     if (config.activeChannels.includes(i)) {
                         if (config.activeChannels.length > 1) {
@@ -542,17 +792,56 @@
                         config.activeChannels.push(i);
                         config.activeChannels.sort((a, b) => a - b);
                     }
-                    localStorage.setItem('unv_lapi_config', JSON.stringify(config));
+                    persistConfig();
                     renderChips();
-                    buildGrid();
+                    buildTrack();
                 };
                 container.appendChild(chip);
             }
         }
 
+        function renderNamesGrid() {
+            const container = document.getElementById('namesGrid');
+            container.innerHTML = '';
+            for (let i = 1; i <= 16; i++) {
+                const box = document.createElement('div');
+                box.className = 'name-item';
+                const badge = document.createElement('span');
+                badge.textContent = `CH ${String(i).padStart(2, '0')}`;
+                const input = document.createElement('input');
+                input.type = 'text';
+                input.value = getChName(i);
+                input.placeholder = `كاميرا ${i}`;
+                input.oninput = (e) => {
+                    config.channelNames[i] = e.target.value;
+                    persistConfig();
+                    updateCardLabels(i);
+                };
+                box.appendChild(badge);
+                box.appendChild(input);
+                container.appendChild(box);
+            }
+        }
+
+        function updateCardLabels(ch) {
+            const titleEl = document.getElementById(`title-${ch}`);
+            const streamEl = document.getElementById(`stream-${ch}`);
+            const tuneEl = document.getElementById(`tune-${ch}`);
+            if (titleEl) {
+                titleEl.textContent = `CH ${String(ch).padStart(2, '0')} · ${getChName(ch)}`;
+            }
+            if (streamEl) {
+                streamEl.textContent = getStreamShort(getChStream(ch));
+            }
+            if (tuneEl) {
+                tuneEl.textContent = `${getChIntervalSec(ch).toFixed(2)}s`;
+            }
+        }
+
         function getSnapshotUrl(channel, streamOverride) {
-            const s = streamOverride !== undefined ? streamOverride : config.stream;
-            return `${config.protocol}://${config.host}/LAPI/V1.0/Channels/${channel}/Media/Video/Streams/${s}/Snapshot?_t=${Date.now()}`;
+            const s = streamOverride !== undefined ? streamOverride : getChStream(channel);
+            const nonce = `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+            return `${config.protocol}://${config.host}/LAPI/V1.0/Channels/${channel}/Media/Video/Streams/${s}/Snapshot?_nocache=${nonce}`;
         }
 
         function clearAllTimers() {
@@ -560,30 +849,29 @@
             timers = {};
         }
 
-        function buildGrid() {
+        function buildTrack() {
             clearAllTimers();
-            const grid = document.getElementById('camGrid');
-            grid.className = `cam-grid grid-${config.layout}`;
-            grid.innerHTML = '';
+            const track = document.getElementById('camTrack');
+            track.innerHTML = '';
 
-            const displayList = config.activeChannels.slice(0, config.layout);
-
-            displayList.forEach(ch => {
+            config.activeChannels.forEach(ch => {
                 const card = document.createElement('div');
                 card.className = 'cam-card';
-                card.onclick = () => openModal(ch);
+                card.id = `card-${ch}`;
 
                 const viewport = document.createElement('div');
                 viewport.className = 'cam-viewport';
+                viewport.onclick = () => openModal(ch);
 
                 const status = document.createElement('div');
                 status.className = 'cam-status';
                 status.id = `status-${ch}`;
-                status.textContent = `جاري تحميل CH ${ch}...`;
+                status.textContent = `جاري تحميل CH ${String(ch).padStart(2, '0')}...`;
 
                 const img = document.createElement('img');
                 img.id = `img-${ch}`;
-                img.alt = `Channel ${ch}`;
+                img.alt = getChName(ch);
+                img.decoding = 'async';
                 img.style.opacity = '0';
 
                 const timeBar = document.createElement('div');
@@ -596,27 +884,52 @@
 
                 const footer = document.createElement('div');
                 footer.className = 'cam-label-footer';
-                footer.innerHTML = `
-                    <span class="cam-ch-name">
-                        <span class="ch-led" id="led-${ch}"></span>
-                        <span>CH ${String(ch).padStart(2, '0')}</span>
-                    </span>
-                    <span class="cam-stream-pill">${getStreamLabel(config.stream)}</span>
+
+                const left = document.createElement('div');
+                left.className = 'cam-meta-left';
+                left.innerHTML = `
+                    <span class="ch-led" id="led-${ch}"></span>
+                    <span class="cam-title-text" id="title-${ch}">CH ${String(ch).padStart(2, '0')} · ${getChName(ch)}</span>
                 `;
+
+                const right = document.createElement('div');
+                right.className = 'cam-meta-right';
+
+                const streamPill = document.createElement('span');
+                streamPill.className = 'cam-stream-pill';
+                streamPill.id = `stream-${ch}`;
+                streamPill.textContent = getStreamShort(getChStream(ch));
+
+                const tuneBtn = document.createElement('button');
+                tuneBtn.className = 'cam-tune-btn';
+                tuneBtn.id = `tune-${ch}`;
+                tuneBtn.title = 'تعديل زمن الالتقاط والمسار والاسم لهذه القناة';
+                tuneBtn.textContent = `${getChIntervalSec(ch).toFixed(2)}s`;
+                tuneBtn.onclick = (e) => {
+                    e.stopPropagation();
+                    openModal(ch);
+                };
+
+                right.appendChild(streamPill);
+                right.appendChild(tuneBtn);
+
+                footer.appendChild(left);
+                footer.appendChild(right);
 
                 card.appendChild(viewport);
                 card.appendChild(footer);
-                grid.appendChild(card);
+                track.appendChild(card);
 
                 if (isPlaying) {
-                    scheduleRefresh(ch, 50);
+                    scheduleRefresh(ch, 30);
                 }
             });
         }
 
-        function scheduleRefresh(ch, delay) {
+        function scheduleRefresh(ch, delayMs) {
             if (!isPlaying) return;
-            timers[ch] = setTimeout(() => fetchFrame(ch), delay);
+            clearTimeout(timers[ch]);
+            timers[ch] = setTimeout(() => fetchFrame(ch), delayMs);
         }
 
         function fetchFrame(ch) {
@@ -627,7 +940,9 @@
             const ledEl = document.getElementById(`led-${ch}`);
             if (!imgEl) return;
 
+            const startTs = performance.now();
             const loader = new Image();
+
             loader.onload = () => {
                 imgEl.src = loader.src;
                 imgEl.style.opacity = '1';
@@ -637,16 +952,22 @@
                     const now = new Date();
                     timeEl.textContent = now.toLocaleTimeString('en-GB', { hour12: false });
                 }
-                scheduleRefresh(ch, config.interval);
+                const targetMs = getChIntervalSec(ch) * 1000;
+                const elapsed = performance.now() - startTs;
+                const nextDelay = Math.max(10, targetMs - elapsed);
+                scheduleRefresh(ch, nextDelay);
             };
+
             loader.onerror = () => {
                 if (statusEl) {
                     statusEl.style.display = 'block';
-                    statusEl.textContent = `CH ${ch} غير متاح`;
+                    statusEl.textContent = `CH ${String(ch).padStart(2, '0')} غير متاح`;
                 }
                 if (ledEl) ledEl.classList.add('offline');
-                scheduleRefresh(ch, Math.max(2500, config.interval * 2));
+                const retryMs = Math.max(1000, getChIntervalSec(ch) * 1000 * 3);
+                scheduleRefresh(ch, retryMs);
             };
+
             loader.src = getSnapshotUrl(ch);
         }
 
@@ -657,7 +978,7 @@
             if (isPlaying) {
                 btn.textContent = '⏸ إيقاف';
                 dot.classList.remove('paused');
-                buildGrid();
+                buildTrack();
             } else {
                 btn.textContent = '▶ تشغيل';
                 dot.classList.add('paused');
@@ -671,37 +992,82 @@
 
         function openAuthTab() {
             const ch = config.activeChannels[0] || 1;
-            window.open(getSnapshotUrl(ch), '_blank');
+            const u = encodeURIComponent(config.username || '');
+            const p = encodeURIComponent(config.password || '');
+            const base = `${config.protocol}://${config.host}/LAPI/V1.0/Channels/${ch}/Media/Video/Streams/${getChStream(ch)}/Snapshot?_nocache=${Date.now()}`;
+            const authUrl = (u || p)
+                ? `${config.protocol}://${u}:${p}@${config.host}/LAPI/V1.0/Channels/${ch}/Media/Video/Streams/${getChStream(ch)}/Snapshot?_nocache=${Date.now()}`
+                : base;
+            window.open(authUrl, '_blank');
         }
 
         function openModal(ch) {
             activeModalCh = ch;
-            document.getElementById('modalStream').value = config.stream;
-            document.getElementById('modalTitle').textContent = `CH ${String(ch).padStart(2, '0')} · ${getStreamLabel(config.stream)}`;
+            const sec = getChIntervalSec(ch).toFixed(2);
+            document.getElementById('modalNameInput').value = getChName(ch);
+            document.getElementById('modalStreamSelect').value = getChStream(ch);
+            document.getElementById('modalIntervalRange').value = sec;
+            document.getElementById('modalIntervalSelect').value = sec;
+            document.getElementById('modalTitle').textContent = `CH ${String(ch).padStart(2, '0')} · ${getChName(ch)}`;
             document.getElementById('modal').classList.add('open');
             fetchModalFrame();
         }
 
-        function updateModalStream() {
+        function syncModalInterval(val) {
+            const num = Math.min(3.00, Math.max(0.05, parseFloat(val) || 0.20));
+            const fixed = num.toFixed(2);
+            document.getElementById('modalIntervalRange').value = fixed;
+            document.getElementById('modalIntervalSelect').value = fixed;
+            if (activeModalCh !== null) {
+                config.channelIntervals[activeModalCh] = num;
+                persistConfig();
+                updateCardLabels(activeModalCh);
+                if (isPlaying) {
+                    scheduleRefresh(activeModalCh, num * 1000);
+                }
+                clearTimeout(modalTimer);
+                fetchModalFrame();
+            }
+        }
+
+        function updateActiveChannelFromModal() {
+            if (activeModalCh === null) return;
+            const newName = document.getElementById('modalNameInput').value;
+            const newStream = document.getElementById('modalStreamSelect').value;
+
+            config.channelNames[activeModalCh] = newName;
+            config.channelStreams[activeModalCh] = newStream;
+            persistConfig();
+
+            const nameBoxInput = document.querySelector(`#namesGrid .name-item:nth-child(${activeModalCh}) input`);
+            if (nameBoxInput) nameBoxInput.value = newName;
+
+            document.getElementById('modalTitle').textContent = `CH ${String(activeModalCh).padStart(2, '0')} · ${getChName(activeModalCh)}`;
+            updateCardLabels(activeModalCh);
+            if (isPlaying) {
+                scheduleRefresh(activeModalCh, 20);
+            }
             clearTimeout(modalTimer);
-            const s = document.getElementById('modalStream').value;
-            document.getElementById('modalTitle').textContent = `CH ${String(activeModalCh).padStart(2, '0')} · ${getStreamLabel(s)}`;
             fetchModalFrame();
         }
 
         function fetchModalFrame() {
-            if (!activeModalCh) return;
-            const s = document.getElementById('modalStream').value;
+            if (activeModalCh === null) return;
+            const ch = activeModalCh;
+            const s = document.getElementById('modalStreamSelect').value;
             const modalImg = document.getElementById('modalImg');
             const loader = new Image();
+
             loader.onload = () => {
+                if (activeModalCh !== ch) return;
                 modalImg.src = loader.src;
-                modalTimer = setTimeout(fetchModalFrame, Math.min(600, config.interval));
+                modalTimer = setTimeout(fetchModalFrame, getChIntervalSec(ch) * 1000);
             };
             loader.onerror = () => {
-                modalTimer = setTimeout(fetchModalFrame, 1500);
+                if (activeModalCh !== ch) return;
+                modalTimer = setTimeout(fetchModalFrame, Math.max(800, getChIntervalSec(ch) * 1000 * 2));
             };
-            loader.src = getSnapshotUrl(activeModalCh, s);
+            loader.src = getSnapshotUrl(ch, s);
         }
 
         function closeModal() {
