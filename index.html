@@ -92,7 +92,7 @@
             cursor: pointer;
             font-size: 0.82rem;
             font-weight: 600;
-            transition: all 0.18s;
+            transition: background 0.15s, border-color 0.15s;
             display: inline-flex;
             align-items: center;
             gap: 4px;
@@ -120,16 +120,10 @@
             border-bottom: 1px solid var(--border);
             padding: 14px;
             display: none;
-            animation: slideDown 0.2s ease;
         }
 
         #settingsPanel.open {
             display: block;
-        }
-
-        @keyframes slideDown {
-            from { opacity: 0; transform: translateY(-8px); }
-            to { opacity: 1; transform: translateY(0); }
         }
 
         .settings-grid {
@@ -323,7 +317,7 @@
 
         /* بطاقة الكاميرا في المسار العرضي */
         .cam-card {
-            flex: 0 0 var(--card-w, 340px);
+            flex: 0 0 var(--card-w, 360px);
             scroll-snap-align: start;
             background: var(--card-bg);
             border: 1px solid var(--border);
@@ -332,7 +326,7 @@
             display: flex;
             flex-direction: column;
             box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
-            transition: border-color 0.2s;
+            border-color: var(--border);
         }
 
         .cam-card:hover {
@@ -356,6 +350,8 @@
             height: 100%;
             object-fit: cover;
             display: block;
+            backface-visibility: hidden;
+            transform: translateZ(0);
         }
 
         /* الوقت أعلى الكاميرا فقط */
@@ -483,6 +479,8 @@
             border-radius: 8px;
             border: 1px solid var(--border);
             background: #000;
+            backface-visibility: hidden;
+            transform: translateZ(0);
         }
 
         .modal-panel {
@@ -591,7 +589,7 @@
         </div>
 
         <div class="note-box">
-            <strong>💡 بدون كاش + تسجيل الدخول:</strong> يتم منع الكاش في كل لقطة تلقائياً لضمان وصول أحدث صورة مباشرة. إذا طلب الجهاز المصادقة لأول مرة، اضغط <b>"🔑 دخول"</b> وسجّل الدخول (اسم المستخدم وكلمة المرور المحفوظة هنا)، ثم عد للتطبيق.
+            <strong>💡 بدون كاش + بدون ومضة:</strong> يتم فك تشفير اللقطة الجديدة في الخلفية قبل استبدال الصورة الحالية لتجنب الومضة، مع منع الكاش في كل طلب وحفظ بيانات الدخول فقط.
         </div>
     </section>
 
@@ -667,6 +665,7 @@
 
         let isPlaying = true;
         let timers = {};
+        let hasFrame = {};
         let activeModalCh = null;
         let modalTimer = null;
 
@@ -851,6 +850,7 @@
 
         function buildTrack() {
             clearAllTimers();
+            hasFrame = {};
             const track = document.getElementById('camTrack');
             track.innerHTML = '';
 
@@ -872,7 +872,6 @@
                 img.id = `img-${ch}`;
                 img.alt = getChName(ch);
                 img.decoding = 'async';
-                img.style.opacity = '0';
 
                 const timeBar = document.createElement('div');
                 timeBar.className = 'cam-time-bar';
@@ -942,24 +941,34 @@
 
             const startTs = performance.now();
             const loader = new Image();
+            loader.decoding = 'async';
 
             loader.onload = () => {
-                imgEl.src = loader.src;
-                imgEl.style.opacity = '1';
-                if (statusEl) statusEl.style.display = 'none';
-                if (ledEl) ledEl.classList.remove('offline');
-                if (timeEl) {
-                    const now = new Date();
-                    timeEl.textContent = now.toLocaleTimeString('en-GB', { hour12: false });
+                const applySwap = () => {
+                    if (!document.getElementById(`img-${ch}`)) return;
+                    imgEl.src = loader.src;
+                    hasFrame[ch] = true;
+                    if (statusEl) statusEl.style.display = 'none';
+                    if (ledEl) ledEl.classList.remove('offline');
+                    if (timeEl) {
+                        const now = new Date();
+                        timeEl.textContent = now.toLocaleTimeString('en-GB', { hour12: false });
+                    }
+                    const targetMs = getChIntervalSec(ch) * 1000;
+                    const elapsed = performance.now() - startTs;
+                    const nextDelay = Math.max(10, targetMs - elapsed);
+                    scheduleRefresh(ch, nextDelay);
+                };
+
+                if (typeof loader.decode === 'function') {
+                    loader.decode().then(applySwap).catch(applySwap);
+                } else {
+                    applySwap();
                 }
-                const targetMs = getChIntervalSec(ch) * 1000;
-                const elapsed = performance.now() - startTs;
-                const nextDelay = Math.max(10, targetMs - elapsed);
-                scheduleRefresh(ch, nextDelay);
             };
 
             loader.onerror = () => {
-                if (statusEl) {
+                if (!hasFrame[ch] && statusEl) {
                     statusEl.style.display = 'block';
                     statusEl.textContent = `CH ${String(ch).padStart(2, '0')} غير متاح`;
                 }
@@ -978,7 +987,7 @@
             if (isPlaying) {
                 btn.textContent = '⏸ إيقاف';
                 dot.classList.remove('paused');
-                buildTrack();
+                config.activeChannels.forEach(ch => scheduleRefresh(ch, 30));
             } else {
                 btn.textContent = '▶ تشغيل';
                 dot.classList.add('paused');
@@ -1009,6 +1018,10 @@
             document.getElementById('modalIntervalRange').value = sec;
             document.getElementById('modalIntervalSelect').value = sec;
             document.getElementById('modalTitle').textContent = `CH ${String(ch).padStart(2, '0')} · ${getChName(ch)}`;
+            const mainImg = document.getElementById(`img-${ch}`);
+            if (mainImg && mainImg.src) {
+                document.getElementById('modalImg').src = mainImg.src;
+            }
             document.getElementById('modal').classList.add('open');
             fetchModalFrame();
         }
@@ -1057,11 +1070,20 @@
             const s = document.getElementById('modalStreamSelect').value;
             const modalImg = document.getElementById('modalImg');
             const loader = new Image();
+            loader.decoding = 'async';
 
             loader.onload = () => {
                 if (activeModalCh !== ch) return;
-                modalImg.src = loader.src;
-                modalTimer = setTimeout(fetchModalFrame, getChIntervalSec(ch) * 1000);
+                const applyModalSwap = () => {
+                    if (activeModalCh !== ch) return;
+                    modalImg.src = loader.src;
+                    modalTimer = setTimeout(fetchModalFrame, getChIntervalSec(ch) * 1000);
+                };
+                if (typeof loader.decode === 'function') {
+                    loader.decode().then(applyModalSwap).catch(applyModalSwap);
+                } else {
+                    applyModalSwap();
+                }
             };
             loader.onerror = () => {
                 if (activeModalCh !== ch) return;
