@@ -1,5 +1,5 @@
 
-name: Build UnvMAS Android APK
+name: Build MAS Vision Pro APK
 
 on:
   workflow_dispatch:
@@ -19,7 +19,7 @@ jobs:
       - name: Checkout source
         uses: actions/checkout@v4
 
-      - name: Set up JDK 17
+      - name: Set up Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -35,13 +35,38 @@ jobs:
         with:
           gradle-version: '8.7'
 
-      - name: Build APKs
-        run: gradle --no-daemon assembleDebug assembleRelease
+      - name: Find Android project
+        shell: bash
+        run: |
+          echo "Searching for Gradle project..."
 
-      - name: Upload APKs
+          FILE=$(find . -type f \
+            \( -name settings.gradle -o -name settings.gradle.kts \) \
+            -not -path '*/.gradle/*' \
+            | head -n 1)
+
+          if [ -z "$FILE" ]; then
+            echo "ERROR: No settings.gradle found."
+            echo "Repository files:"
+            find . -maxdepth 5 -type f | head -200
+            exit 1
+          fi
+
+          PROJECT_DIR=$(dirname "$FILE")
+
+          echo "Project found at: $PROJECT_DIR"
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+
+      - name: Build APK
+        run: |
+          gradle --no-daemon \
+            -p "$PROJECT_DIR" \
+            assembleDebug assembleRelease
+
+      - name: Upload APK files
         uses: actions/upload-artifact@v4
         with:
-          name: UnvMAS-VisionPro-APKs
-          path: build/outputs/apk/**/*.apk
+          name: MAS-Vision-Pro-APKs
+          path: '**/build/outputs/apk/**/*.apk'
           if-no-files-found: error
           retention-days: 14
