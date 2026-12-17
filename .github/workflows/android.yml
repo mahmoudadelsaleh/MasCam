@@ -16,7 +16,8 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout source
+        uses: actions/checkout@v4
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -34,13 +35,16 @@ jobs:
         with:
           gradle-version: '8.7'
 
-      - name: Build APKs
+      - name: Build Debug and Release APKs
+        working-directory: ./unvmas_work
         run: gradle --no-daemon assembleDebug assembleRelease
 
-      - name: Upload APKs
+      - name: Upload APK files
         uses: actions/upload-artifact@v4
         with:
-          name: UnvMAS-Android-APKs
-          path: build/outputs/apk/**/*.apk
+          name: UnvMAS-VisionPro-APKs
+          path: |
+            unvmas_work/build/outputs/apk/debug/*.apk
+            unvmas_work/build/outputs/apk/release/*.apk
           if-no-files-found: error
           retention-days: 14
