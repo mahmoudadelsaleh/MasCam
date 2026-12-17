@@ -1,10 +1,11 @@
-
 name: Build UnvMAS Android APK
 
 on:
   workflow_dispatch:
   push:
-    branches: [main, master]
+    branches:
+      - main
+      - master
 
 permissions:
   contents: read
@@ -12,8 +13,9 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
-      - name: Checkout repository
+      - name: Checkout source
         uses: actions/checkout@v4
 
       - name: Set up JDK 17
@@ -32,23 +34,13 @@ jobs:
         with:
           gradle-version: '8.7'
 
-      - name: Extract project ZIP
-        env:
-          ZIP_FILE: UnvMAS_VisionPro_HTTP_Snapshot_Scanner.zip
-        run: |
-          test -f "$ZIP_FILE" || { echo "Project ZIP not found: $ZIP_FILE"; ls -la; exit 1; }
-          mkdir -p source
-          unzip -q "$ZIP_FILE" -d source
-          test -f source/settings.gradle
-          test -f source/build.gradle
-
       - name: Build Debug and Release APKs
-        run: gradle --no-daemon -p source assembleDebug assembleRelease
+        run: gradle --no-daemon assembleDebug assembleRelease
 
       - name: Upload APK files
         uses: actions/upload-artifact@v4
         with:
-          name: UnvMAS-HTTP-Snapshot-Scanner-APKs
-          path: source/build/outputs/apk/**/*.apk
+          name: UnvMAS-Android-APKs
+          path: build/outputs/apk/**/*.apk
           if-no-files-found: error
           retention-days: 14
