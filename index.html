@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>UNV Live Monitor | مراقبة الكاميرات</title>
+    <style>
+        :root {
+            --bg-dark: #0f172a;
+            --card-bg: #1e293b;
+            --accent: #38bdf8;
+            --accent-hover: #0284c7;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --border: #334155;
+            --success: #22c55e;
+            --danger: #ef4444;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+        }
+
+        /* الشريط العلوي */
+        header {
+            background: rgba(30, 41, 59, 0.95);
+            backdrop-filter: blur(8px);
+            border-bottom: 1px solid var(--border);
+            padding: 10px 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 700;
+            font-size: 1rem;
+            color: var(--accent);
+        }
+
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: var(--success);
+            box-shadow: 0 0 8px var(--success);
+            transition: 0.3s;
+        }
+
+        .status-dot.paused {
+            background: var(--danger);
+            box-shadow: 0 0 8px var(--danger);
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        button {
+            background: var(--card-bg);
+            color: var(--text-main);
+            border: 1px solid var(--border);
+            padding: 6px 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            font-weight: 600;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        button:hover, button:active {
+            border-color: var(--accent);
+            background: #273548;
+        }
+
+        button.primary {
+            background: var(--accent);
+            color: #0f172a;
+            border-color: var(--accent);
+        }
+
+        button.primary:hover {
+            background: var(--accent-hover);
+            color: #fff;
+        }
+
+        /* لوحة الإعدادات القابلة للطي */
+        #settingsPanel {
+            background: var(--card-bg);
+            border-bottom: 1px solid var(--border);
+            padding: 14px;
+            display: none;
+            animation: slideDown 0.25s ease;
+        }
+
+        #settingsPanel.open {
+            display: block;
+        }
+
+        @keyframes slideDown {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .settings-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 12px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .field {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .field label {
+            font-size: 0.78rem;
+            color: var(--text-muted);
+        }
+
+        .field input, .field select {
+            background: var(--bg-dark);
+            border: 1px solid var(--border);
+            color: var(--text-main);
+            padding: 8px 10px;
+            border-radius: 6px;
+            font-size: 0.88rem;
+            direction: ltr;
+            text-align: left;
+            outline: none;
+        }
+
+        .field input:focus, .field select:focus {
+            border-color: var(--accent);
+        }
+
+        /* شريط اختيار القنوات السريع */
+        .channels-bar {
+            max-width: 1200px;
+            margin: 12px auto 0;
+            padding-top: 10px;
+            border-top: 1px solid var(--border);
+        }
+
+        .channels-bar-title {
+            font-size: 0.78rem;
+            color: var(--text-muted);
+            margin-bottom: 6px;
+        }
+
+        .ch-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        .ch-chip {
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 0.78rem;
+            background: var(--bg-dark);
+            border: 1px solid var(--border);
+            color: var(--text-muted);
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .ch-chip.active {
+            background: var(--accent);
+            color: #0f172a;
+            border-color: var(--accent);
+            font-weight: bold;
+        }
+
+        .note-box {
+            max-width: 1200px;
+            margin: 10px auto 0;
+            font-size: 0.75rem;
+            color: #fbbf24;
+            background: rgba(251, 191, 36, 0.1);
+            border: 1px solid rgba(251, 191, 36, 0.3);
+            padding: 8px 10px;
+            border-radius: 6px;
+            line-height: 1.5;
+        }
+
+        /* شبكة الكاميرات */
+        main {
+            flex: 1;
+            padding: 8px;
+            width: 100%;
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+
+        .cam-grid {
+            display: grid;
+            gap: 8px;
+            width: 100%;
+        }
+
+        /* أنماط العرض */
+        .grid-1 { grid-template-columns: 1fr; }
+        .grid-2 { grid-template-columns: repeat(2, 1fr); }
+        .grid-4 { grid-template-columns: repeat(2, 1fr); }
+        .grid-6 { grid-template-columns: repeat(2, 1fr); }
+        .grid-9 { grid-template-columns: repeat(3, 1fr); }
+        .grid-16 { grid-template-columns: repeat(4, 1fr); }
+
+        @media (min-width: 768px) {
+            .grid-6 { grid-template-columns: repeat(3, 1fr); }
+        }
+        @media (max-width: 480px) {
+            .grid-9 { grid-template-columns: repeat(2, 1fr); }
+            .grid-16 { grid-template-columns: repeat(2, 1fr); }
+        }
+
+        /* بطاقة الكاميرا */
+        .cam-card {
+            background: #000;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            overflow: hidden;
+            position: relative;
+            aspect-ratio: 16 / 9;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: border-color 0.2s;
+        }
+
+        .cam-card:hover {
+            border-color: var(--accent);
+        }
+
+        .cam-card img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        .cam-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            padding: 4px 8px;
+            background: linear-gradient(to bottom, rgba(0,0,0,0.75), transparent);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.72rem;
+            color: #fff;
+            pointer-events: none;
+        }
+
+        .cam-badge {
+            background: rgba(15, 23, 42, 0.75);
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: monospace;
+            direction: ltr;
+        }
+
+        .cam-status {
+            font-size: 0.68rem;
+            color: var(--text-muted);
+            position: absolute;
+            text-align: center;
+            padding: 8px;
+            pointer-events: none;
+        }
+
+        /* نافذة ملء الشاشة (Lightbox) */
+        #modal {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.95);
+            z-index: 1000;
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 10px;
+        }
+
+        #modal.open {
+            display: flex;
+        }
+
+        #modal img {
+            max-width: 100%;
+            max-height: 82vh;
+            border-radius: 6px;
+            border: 1px solid var(--border);
+        }
+
+        .modal-bar {
+            width: 100%;
+            max-width: 900px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 10px;
+            color: #fff;
+            font-size: 0.9rem;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="brand">
+            <span class="status-dot" id="statusDot"></span>
+            <span>UNV LAPI Viewer</span>
+        </div>
+        <div class="header-actions">
+            <button id="togglePlayBtn" onclick="togglePlay()">⏸ إيقاف</button>
+            <button onclick="openAuthTab()" title="تسجيل الدخول في تبويب جديد">🔑 دخول</button>
+            <button class="primary" onclick="toggleSettings()">⚙ الإعدادات</button>
+        </div>
+    </header>
+
+    <section id="settingsPanel">
+        <div class="settings-grid">
+            <div class="field">
+                <label>عنوان الجهاز (IP:Port)</label>
+                <input type="text" id="hostInput" value="192.168.1.33" onchange="saveSettings()">
+            </div>
+            <div class="field">
+                <label>البروتوكول</label>
+                <select id="protocolInput" onchange="saveSettings()">
+                    <option value="http" selected>http://</option>
+                    <option value="https">https://</option>
+                </select>
+            </div>
+            <div class="field">
+                <label>المسار (Stream 0 - 2)</label>
+                <select id="streamInput" onchange="saveSettings()">
+                    <option value="0">Stream 0 (الرئيسي - عالية)</option>
+                    <option value="1">Stream 1 (الفرعي - متوسطة)</option>
+                    <option value="2" selected>Stream 2 (الخفيف - سريعة)</option>
+                </select>
+            </div>
+            <div class="field">
+                <label>سرعة التحديث (ثانية)</label>
+                <select id="intervalInput" onchange="saveSettings()">
+                    <option value="400">0.4 ثانية (سريع جداً)</option>
+                    <option value="800" selected>0.8 ثانية (سلس)</option>
+                    <option value="1500">1.5 ثانية (متوسط)</option>
+                    <option value="3000">3 ثواني (توفير)</option>
+                    <option value="5000">5 ثواني (بطيء)</option>
+                </select>
+            </div>
+            <div class="field">
+                <label>تخطيط العرض (Grid)</label>
+                <select id="layoutInput" onchange="saveSettings()">
+                    <option value="1">كاميرا واحدة (1)</option>
+                    <option value="2">كاميرتين (2)</option>
+                    <option value="4" selected>4 كاميرات (2×2)</option>
+                    <option value="6">6 كاميرات (3×2)</option>
+                    <option value="9">9 كاميرات (3×3)</option>
+                    <option value="16">16 كاميرا (4×4)</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="channels-bar">
+            <div class="channels-bar-title">اختر القنوات النشطة (1 إلى 16):</div>
+            <div class="ch-chips" id="chChips"></div>
+        </div>
+
+        <div class="note-box">
+            <strong>💡 ملاحظة مهمة عند أول تشغيل:</strong> إذا لم تظهر الصور بسبب طلب اسم المستخدم وكلمة المرور من الجهاز، اضغط على زر <b>"🔑 دخول"</b> بالأعلى ليفتح رابط القناة في تبويب جديد، أدخل بياناتك (admin وكلمة السر)، ثم ارجع لهذا التطبيق وستعمل جميع الصور فوراً!
+        </div>
+    </section>
+
+    <main>
+        <div class="cam-grid grid-4" id="camGrid"></div>
+    </main>
+
+    <!-- نافذة التكبير -->
+    <div id="modal" onclick="if(event.target === this) closeModal()">
+        <img id="modalImg" src="" alt="Fullscreen Camera">
+        <div class="modal-bar">
+            <span id="modalTitle" style="font-family: monospace; direction: ltr;">CH 1</span>
+            <div style="display:flex; gap:8px;">
+                <select id="modalStream" onchange="updateModalStream()" style="background:#1e293b; color:#fff; border:1px solid #334155; padding:4px 8px; border-radius:6px;">
+                    <option value="0">Stream 0</option>
+                    <option value="1">Stream 1</option>
+                    <option value="2">Stream 2</option>
+                </select>
+                <button onclick="closeModal()">✕ إغلاق</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let config = {
+            host: '192.168.1.33',
+            protocol: 'http',
+            stream: '2',
+            interval: 800,
+            layout: 4,
+            activeChannels: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
+        };
+
+        let isPlaying = true;
+        let timers = {};
+        let activeModalCh = null;
+        let modalTimer = null;
+
+        // تحميل الإعدادات المحفوظة
+        function loadSettings() {
+            const saved = localStorage.getItem('unv_lapi_config');
+            if (saved) {
+                try { config = { ...config, ...JSON.parse(saved) }; } catch (e) {}
+            }
+            document.getElementById('hostInput').value = config.host;
+            document.getElementById('protocolInput').value = config.protocol;
+            document.getElementById('streamInput').value = config.stream;
+            document.getElementById('intervalInput').value = config.interval;
+            document.getElementById('layoutInput').value = config.layout;
+            renderChips();
+            buildGrid();
+        }
+
+        function saveSettings() {
+            config.host = document.getElementById('hostInput').value.trim().replace(/^https?:\/\//, '').replace(/\/+$/, '');
+            config.protocol = document.getElementById('protocolInput').value;
+            config.stream = document.getElementById('streamInput').value;
+            config.interval = parseInt(document.getElementById('intervalInput').value, 10);
+            config.layout = parseInt(document.getElementById('layoutInput').value, 10);
+            localStorage.setItem('unv_lapi_config', JSON.stringify(config));
+            buildGrid();
+        }
+
+        function renderChips() {
+            const container = document.getElementById('chChips');
+            container.innerHTML = '';
+            for (let i = 1; i <= 16; i++) {
+                const chip = document.createElement('div');
+                chip.className = 'ch-chip' + (config.activeChannels.includes(i) ? ' active' : '');
+                chip.textContent = `CH ${i}`;
+                chip.onclick = () => {
+                    if (config.activeChannels.includes(i)) {
+                        if (config.activeChannels.length > 1) {
+                            config.activeChannels = config.activeChannels.filter(c => c !== i);
+                        }
+                    } else {
+                        config.activeChannels.push(i);
+                        config.activeChannels.sort((a, b) => a - b);
+                    }
+                    localStorage.setItem('unv_lapi_config', JSON.stringify(config));
+                    renderChips();
+                    buildGrid();
+                };
+                container.appendChild(chip);
+            }
+        }
+
+        function getSnapshotUrl(channel, streamOverride) {
+            const s = streamOverride !== undefined ? streamOverride : config.stream;
+            return `${config.protocol}://${config.host}/LAPI/V1.0/Channels/${channel}/Media/Video/Streams/${s}/Snapshot?_t=${Date.now()}`;
+        }
+
+        function clearAllTimers() {
+            Object.values(timers).forEach(t => clearTimeout(t));
+            timers = {};
+        }
+
+        function buildGrid() {
+            clearAllTimers();
+            const grid = document.getElementById('camGrid');
+            grid.className = `cam-grid grid-${config.layout}`;
+            grid.innerHTML = '';
+
+            const displayList = config.activeChannels.slice(0, config.layout);
+
+            displayList.forEach(ch => {
+                const card = document.createElement('div');
+                card.className = 'cam-card';
+                card.onclick = () => openModal(ch);
+
+                const status = document.createElement('div');
+                status.className = 'cam-status';
+                status.id = `status-${ch}`;
+                status.textContent = `جاري تحميل CH ${ch}...`;
+
+                const img = document.createElement('img');
+                img.id = `img-${ch}`;
+                img.alt = `Channel ${ch}`;
+                img.style.opacity = '0';
+
+                const overlay = document.createElement('div');
+                overlay.className = 'cam-overlay';
+                overlay.innerHTML = `
+                    <span class="cam-badge">CH ${ch} | S${config.stream}</span>
+                    <span class="cam-badge" id="time-${ch}">--:--:--</span>
+                `;
+
+                card.appendChild(status);
+                card.appendChild(img);
+                card.appendChild(overlay);
+                grid.appendChild(card);
+
+                if (isPlaying) {
+                    scheduleRefresh(ch, 50);
+                }
+            });
+        }
+
+        function scheduleRefresh(ch, delay) {
+            if (!isPlaying) return;
+            timers[ch] = setTimeout(() => fetchFrame(ch), delay);
+        }
+
+        function fetchFrame(ch) {
+            if (!isPlaying) return;
+            const imgEl = document.getElementById(`img-${ch}`);
+            const statusEl = document.getElementById(`status-${ch}`);
+            const timeEl = document.getElementById(`time-${ch}`);
+            if (!imgEl) return;
+
+            const loader = new Image();
+            loader.onload = () => {
+                imgEl.src = loader.src;
+                imgEl.style.opacity = '1';
+                if (statusEl) statusEl.style.display = 'none';
+                if (timeEl) {
+                    const now = new Date();
+                    timeEl.textContent = now.toLocaleTimeString('en-GB', { hour12: false });
+                }
+                scheduleRefresh(ch, config.interval);
+            };
+            loader.onerror = () => {
+                if (statusEl) {
+                    statusEl.style.display = 'block';
+                    statusEl.textContent = `CH ${ch} غير متاح (تأكد من تسجيل الدخول أو الـ IP)`;
+                }
+                scheduleRefresh(ch, Math.max(2500, config.interval * 2));
+            };
+            loader.src = getSnapshotUrl(ch);
+        }
+
+        function togglePlay() {
+            isPlaying = !isPlaying;
+            const btn = document.getElementById('togglePlayBtn');
+            const dot = document.getElementById('statusDot');
+            if (isPlaying) {
+                btn.textContent = '⏸ إيقاف';
+                dot.classList.remove('paused');
+                buildGrid();
+            } else {
+                btn.textContent = '▶ تشغيل';
+                dot.classList.add('paused');
+                clearAllTimers();
+            }
+        }
+
+        function toggleSettings() {
+            document.getElementById('settingsPanel').classList.toggle('open');
+        }
+
+        function openAuthTab() {
+            const ch = config.activeChannels[0] || 1;
+            window.open(getSnapshotUrl(ch), '_blank');
+        }
+
+        // نافذة التكبير
+        function openModal(ch) {
+            activeModalCh = ch;
+            document.getElementById('modalStream').value = config.stream;
+            document.getElementById('modalTitle').textContent = `Channel ${ch}`;
+            document.getElementById('modal').classList.add('open');
+            fetchModalFrame();
+        }
+
+        function updateModalStream() {
+            clearTimeout(modalTimer);
+            fetchModalFrame();
+        }
+
+        function fetchModalFrame() {
+            if (!activeModalCh) return;
+            const s = document.getElementById('modalStream').value;
+            const modalImg = document.getElementById('modalImg');
+            const loader = new Image();
+            loader.onload = () => {
+                modalImg.src = loader.src;
+                modalTimer = setTimeout(fetchModalFrame, Math.min(600, config.interval));
+            };
+            loader.onerror = () => {
+                modalTimer = setTimeout(fetchModalFrame, 1500);
+            };
+            loader.src = getSnapshotUrl(activeModalCh, s);
+        }
+
+        function closeModal() {
+            activeModalCh = null;
+            clearTimeout(modalTimer);
+            document.getElementById('modal').classList.remove('open');
+        }
+
+        // تشغيل أولي
+        loadSettings();
+    </script>
+</body>
+</html>
