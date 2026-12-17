@@ -8,6 +8,7 @@
         :root {
             --bg-dark: #0f172a;
             --card-bg: #1e293b;
+            --footer-bg: #111827;
             --accent: #38bdf8;
             --accent-hover: #0284c7;
             --text-main: #f8fafc;
@@ -221,7 +222,7 @@
 
         .cam-grid {
             display: grid;
-            gap: 8px;
+            gap: 10px;
             width: 100%;
         }
 
@@ -243,60 +244,117 @@
 
         /* بطاقة الكاميرا */
         .cam-card {
-            background: #000;
+            background: var(--card-bg);
             border: 1px solid var(--border);
-            border-radius: 8px;
+            border-radius: 10px;
             overflow: hidden;
-            position: relative;
-            aspect-ratio: 16 / 9;
             display: flex;
-            align-items: center;
-            justify-content: center;
+            flex-direction: column;
             cursor: pointer;
-            transition: border-color 0.2s;
+            transition: border-color 0.2s, transform 0.15s;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
         }
 
         .cam-card:hover {
             border-color: var(--accent);
         }
 
-        .cam-card img {
+        .cam-viewport {
+            background: #000;
+            position: relative;
+            aspect-ratio: 16 / 9;
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        .cam-viewport img {
             width: 100%;
             height: 100%;
             object-fit: cover;
             display: block;
         }
 
-        .cam-overlay {
+        /* الوقت أعلى الكاميرا فقط */
+        .cam-time-bar {
             position: absolute;
-            top: 0;
-            left: 0;
-            right: 0;
-            padding: 4px 8px;
-            background: linear-gradient(to bottom, rgba(0,0,0,0.75), transparent);
+            top: 6px;
+            left: 6px;
+            right: 6px;
             display: flex;
-            justify-content: space-between;
-            align-items: center;
-            font-size: 0.72rem;
-            color: #fff;
+            justify-content: flex-end;
             pointer-events: none;
         }
 
-        .cam-badge {
-            background: rgba(15, 23, 42, 0.75);
-            padding: 2px 6px;
-            border-radius: 4px;
+        .time-badge {
+            background: rgba(15, 23, 42, 0.78);
+            backdrop-filter: blur(4px);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            color: #e2e8f0;
+            padding: 2px 7px;
+            border-radius: 5px;
             font-family: monospace;
+            font-size: 0.72rem;
             direction: ltr;
+            letter-spacing: 0.4px;
         }
 
         .cam-status {
-            font-size: 0.68rem;
+            font-size: 0.72rem;
             color: var(--text-muted);
             position: absolute;
             text-align: center;
-            padding: 8px;
+            padding: 10px;
+            line-height: 1.4;
             pointer-events: none;
+        }
+
+        /* شريط الليبيل أسفل الكاميرا */
+        .cam-label-footer {
+            background: var(--footer-bg);
+            border-top: 1px solid var(--border);
+            padding: 7px 10px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .cam-ch-name {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            color: var(--text-main);
+            direction: ltr;
+        }
+
+        .ch-led {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: var(--success);
+            flex-shrink: 0;
+        }
+
+        .ch-led.offline {
+            background: var(--danger);
+        }
+
+        .cam-stream-pill {
+            background: rgba(56, 189, 248, 0.14);
+            color: var(--accent);
+            border: 1px solid rgba(56, 189, 248, 0.3);
+            padding: 2px 8px;
+            border-radius: 999px;
+            font-size: 0.7rem;
+            font-weight: 600;
+            font-family: monospace;
+            direction: ltr;
+            white-space: nowrap;
         }
 
         /* نافذة ملء الشاشة (Lightbox) */
@@ -438,7 +496,12 @@
         let activeModalCh = null;
         let modalTimer = null;
 
-        // تحميل الإعدادات المحفوظة
+        function getStreamLabel(s) {
+            if (String(s) === '0') return 'Stream 0 · Main';
+            if (String(s) === '1') return 'Stream 1 · Sub';
+            return 'Stream 2 · Lite';
+        }
+
         function loadSettings() {
             const saved = localStorage.getItem('unv_lapi_config');
             if (saved) {
@@ -510,6 +573,9 @@
                 card.className = 'cam-card';
                 card.onclick = () => openModal(ch);
 
+                const viewport = document.createElement('div');
+                viewport.className = 'cam-viewport';
+
                 const status = document.createElement('div');
                 status.className = 'cam-status';
                 status.id = `status-${ch}`;
@@ -520,16 +586,26 @@
                 img.alt = `Channel ${ch}`;
                 img.style.opacity = '0';
 
-                const overlay = document.createElement('div');
-                overlay.className = 'cam-overlay';
-                overlay.innerHTML = `
-                    <span class="cam-badge">CH ${ch} | S${config.stream}</span>
-                    <span class="cam-badge" id="time-${ch}">--:--:--</span>
+                const timeBar = document.createElement('div');
+                timeBar.className = 'cam-time-bar';
+                timeBar.innerHTML = `<span class="time-badge" id="time-${ch}">--:--:--</span>`;
+
+                viewport.appendChild(status);
+                viewport.appendChild(img);
+                viewport.appendChild(timeBar);
+
+                const footer = document.createElement('div');
+                footer.className = 'cam-label-footer';
+                footer.innerHTML = `
+                    <span class="cam-ch-name">
+                        <span class="ch-led" id="led-${ch}"></span>
+                        <span>CH ${String(ch).padStart(2, '0')}</span>
+                    </span>
+                    <span class="cam-stream-pill">${getStreamLabel(config.stream)}</span>
                 `;
 
-                card.appendChild(status);
-                card.appendChild(img);
-                card.appendChild(overlay);
+                card.appendChild(viewport);
+                card.appendChild(footer);
                 grid.appendChild(card);
 
                 if (isPlaying) {
@@ -548,6 +624,7 @@
             const imgEl = document.getElementById(`img-${ch}`);
             const statusEl = document.getElementById(`status-${ch}`);
             const timeEl = document.getElementById(`time-${ch}`);
+            const ledEl = document.getElementById(`led-${ch}`);
             if (!imgEl) return;
 
             const loader = new Image();
@@ -555,6 +632,7 @@
                 imgEl.src = loader.src;
                 imgEl.style.opacity = '1';
                 if (statusEl) statusEl.style.display = 'none';
+                if (ledEl) ledEl.classList.remove('offline');
                 if (timeEl) {
                     const now = new Date();
                     timeEl.textContent = now.toLocaleTimeString('en-GB', { hour12: false });
@@ -564,8 +642,9 @@
             loader.onerror = () => {
                 if (statusEl) {
                     statusEl.style.display = 'block';
-                    statusEl.textContent = `CH ${ch} غير متاح (تأكد من تسجيل الدخول أو الـ IP)`;
+                    statusEl.textContent = `CH ${ch} غير متاح`;
                 }
+                if (ledEl) ledEl.classList.add('offline');
                 scheduleRefresh(ch, Math.max(2500, config.interval * 2));
             };
             loader.src = getSnapshotUrl(ch);
@@ -595,17 +674,18 @@
             window.open(getSnapshotUrl(ch), '_blank');
         }
 
-        // نافذة التكبير
         function openModal(ch) {
             activeModalCh = ch;
             document.getElementById('modalStream').value = config.stream;
-            document.getElementById('modalTitle').textContent = `Channel ${ch}`;
+            document.getElementById('modalTitle').textContent = `CH ${String(ch).padStart(2, '0')} · ${getStreamLabel(config.stream)}`;
             document.getElementById('modal').classList.add('open');
             fetchModalFrame();
         }
 
         function updateModalStream() {
             clearTimeout(modalTimer);
+            const s = document.getElementById('modalStream').value;
+            document.getElementById('modalTitle').textContent = `CH ${String(activeModalCh).padStart(2, '0')} · ${getStreamLabel(s)}`;
             fetchModalFrame();
         }
 
@@ -630,7 +710,6 @@
             document.getElementById('modal').classList.remove('open');
         }
 
-        // تشغيل أولي
         loadSettings();
     </script>
 </body>
