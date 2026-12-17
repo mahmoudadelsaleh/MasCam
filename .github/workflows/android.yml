@@ -1,11 +1,10 @@
-name: Build UnvMAS Android APK
+
+name: Build MAS Vision Pro APK
 
 on:
   workflow_dispatch:
   push:
-    branches:
-      - main
-      - master
+    branches: [main, master]
 
 permissions:
   contents: read
@@ -13,9 +12,8 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-
     steps:
-      - name: Checkout source
+      - name: Checkout repository
         uses: actions/checkout@v4
 
       - name: Set up JDK 17
@@ -34,13 +32,31 @@ jobs:
         with:
           gradle-version: '8.7'
 
+      - name: Extract Android project ZIP
+        env:
+          ZIP_FILE: MAS_Vision_Pro_10_4_Hybrid_Player.zip
+        run: |
+          set -euo pipefail
+          if [ ! -f "$ZIP_FILE" ]; then
+            echo "ERROR: Project ZIP not found: $ZIP_FILE"
+            echo "Files in repository root:"
+            ls -la
+            exit 1
+          fi
+          rm -rf source
+          mkdir -p source
+          unzip -q "$ZIP_FILE" -d source
+          find source -maxdepth 3 -type f | sort | head -80
+          test -f source/settings.gradle || test -f source/settings.gradle.kts
+          test -f source/build.gradle || test -f source/build.gradle.kts
+
       - name: Build Debug and Release APKs
-        run: gradle --no-daemon assembleDebug assembleRelease
+        run: gradle --no-daemon -p source assembleDebug assembleRelease
 
       - name: Upload APK files
         uses: actions/upload-artifact@v4
         with:
-          name: UnvMAS-Android-APKs
-          path: build/outputs/apk/**/*.apk
+          name: MAS-Vision-Pro-10.4-APKs
+          path: source/build/outputs/apk/**/*.apk
           if-no-files-found: error
           retention-days: 14
